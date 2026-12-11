@@ -1,0 +1,79 @@
+groups:
+  - name: axiomdev_platform_alerts
+    rules:
+      - alert: AxiomDevGpuUnavailable
+        expr: axiomdev_gpu_available == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU hardware unavailable on AxiomDev host"
+          description: "AxiomDev GPU monitor reports zero available NVIDIA GPUs for > 2 minutes."
+
+      - alert: AxiomDevModelUnavailable
+        expr: axiomdev_model_health == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Registered AI model unavailable ({{ $labels.model }})"
+          description: "Model {{ $labels.model }} has failed health checks for > 2 minutes."
+
+      - alert: AxiomDevHighVramUtilization
+        expr: (axiomdev_gpu_vram_used_bytes / clamp_min(axiomdev_gpu_vram_total_bytes, 1)) > 0.90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High GPU VRAM utilization on GPU {{ $labels.gpu_index }}"
+          description: "GPU VRAM utilization has exceeded 90% for 5 minutes."
+
+      - alert: AxiomDevHighInferenceErrorRate
+        expr: >
+          (
+            sum(rate(axiomdev_inference_requests_total{status="error"}[5m]))
+            /
+            clamp_min(sum(rate(axiomdev_inference_requests_total[5m])), 0.001)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High inference error rate (>5%)"
+          description: "More than 5% of inference requests failed over the last 5 minutes."
+
+      - alert: AxiomDevQueueSaturation
+        expr: axiomdev_scheduler_queued_requests > 50
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Inference scheduler queue saturation"
+          description: "More than 50 inference requests have been queued for > 2 minutes."
+
+      - alert: AxiomDevDiskCapacityWarning
+        expr: (1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"})) > 0.85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk capacity above 85% on {{ $labels.mountpoint }}"
+          description: "Available disk space is below 15%, risking model weights or database writes."
+
+      - alert: AxiomDevDatabaseUnavailable
+        expr: up{job="postgres"} == 0 or sum(rate(axiomdev_http_requests_total{path="/ready",status_code="503"}[2m])) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL database unavailable"
+          description: "AxiomDev readiness probe indicates PostgreSQL dependency failure."
+
+      - alert: AxiomDevRedisUnavailable
+        expr: up{job="redis"} == 0 or sum(rate(axiomdev_http_requests_total{status_code="503"}[2m])) > 0.5
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis rate-limiter / worker broker unavailable"
+          description: "Redis is unreachable and security-sensitive rate limits are failing closed."

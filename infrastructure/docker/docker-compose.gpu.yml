@@ -1,0 +1,28 @@
+# Optional NVIDIA GPU override for Ubuntu hosts with nvidia-container-toolkit installed.
+# Usage: docker compose -f docker-compose.yml -f infrastructure/docker/docker-compose.gpu.yml --profile bundled-ollama up -d
+
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  api:
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      GPU_MONITOR_ENABLED: "true"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  worker:
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434

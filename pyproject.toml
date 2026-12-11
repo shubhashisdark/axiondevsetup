@@ -1,0 +1,92 @@
+[build-system]
+requires = ["setuptools>=69.0.0", "wheel>=0.43.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "axiomdev"
+version = "0.1.0"
+description = "AxiomDev self-hosted developer-facing AI inference platform with OpenAI-compatible APIs"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    # Web framework & ASGI server
+    "fastapi==0.115.6",
+    "uvicorn[standard]==0.34.0",
+    "sse-starlette==2.2.1",
+    "python-multipart==0.0.20",
+    # Configuration & Validation
+    "pydantic==2.10.6",
+    "pydantic-settings==2.7.1",
+    "email-validator==2.2.0",
+    "orjson==3.10.15",
+    # Database & Migrations
+    "SQLAlchemy==2.0.38",
+    "asyncpg==0.30.0",
+    "alembic==1.14.1",
+    "greenlet==3.1.1",
+    # Redis & Background Jobs
+    "redis==5.2.1",
+    "arq==0.26.3",
+    # Async HTTP Client
+    "httpx==0.28.1",
+    # Security & Auth
+    "argon2-cffi==23.1.0",
+    "PyJWT==2.10.1",
+    "cryptography==44.0.1",
+    # Observability
+    "prometheus-client==0.21.1",
+    "psutil==7.2.2",
+]
+
+[project.optional-dependencies]
+gpu = [
+    "nvidia-ml-py==12.570.86",
+]
+otel = [
+    "opentelemetry-api==1.30.0",
+    "opentelemetry-sdk==1.30.0",
+    "opentelemetry-instrumentation-fastapi==0.51b0",
+    "opentelemetry-exporter-otlp==1.30.0",
+]
+dev = [
+    "pytest==8.3.4",
+    "pytest-asyncio==0.25.3",
+    "ruff==0.9.6",
+    "aiosqlite==0.21.0",
+    "fakeredis==2.26.2",
+    "openai==1.63.2",
+    "locust==2.32.10",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+exclude = [".venv", ".cora", "migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "S", "ASYNC"]
+ignore = [
+    "S101", # allow assert in tests
+    "B008", # allow FastAPI Depends() in function defaults
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S105", "S106", "S107", "S311", "S104"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = [
+    "unit: fast unit tests with no external services",
+    "api: FastAPI endpoint tests",
+    "integration: tests requiring external services (Postgres/Redis/Ollama)",
+    "security: security and tenant-isolation tests",
+    "performance: concurrency and load tests",
+]
